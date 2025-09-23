@@ -1,41 +1,76 @@
-import { View, Text, Button, StyleSheet } from "react-native";
+// app/home.tsx
+import { useState } from "react";
+import { View, Text, Button, StyleSheet, TextInput, ActivityIndicator } from "react-native";
+import { router } from "expo-router";
 import { signOut } from "../lib/auth";
+import { useTodos } from "../hooks/useTodos";
+import TodoList from "../components/TodoList";
 
 export default function HomeScreen() {
+  const { todos, loading, error, createTodo, toggleTodoStatus, removeTodo } = useTodos();
+  const [newTodo, setNewTodo] = useState("");
+
   // Handle sign out
   const handleSignOut = async () => {
     const result = await signOut();
     if (result) {
-      // Later we will redirect user back to login
-      console.log("Signed out successfully");
+      router.replace("/");
+    }
+  };
+
+  // Handle add todo
+  const handleAddTodo = () => {
+    if (newTodo.trim().length > 0) {
+      createTodo(newTodo.trim());
+      setNewTodo("");
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Welcome to the Todo App</Text>
-      <Text style={styles.subtitle}>This is the home screen.</Text>
+      <Text style={styles.title}>My Todos</Text>
 
-      <Button title="Sign Out" onPress={handleSignOut} />
+      {/* Input for new todo */}
+      <View style={styles.inputRow}>
+        <TextInput
+          style={styles.input}
+          placeholder="Enter new todo..."
+          value={newTodo}
+          onChangeText={setNewTodo}
+        />
+        <Button title="Add" onPress={handleAddTodo} />
+      </View>
+
+      {/* Error message */}
+      {error && <Text style={styles.error}>{error}</Text>}
+
+      {/* Loading indicator */}
+      {loading ? (
+        <ActivityIndicator />
+      ) : (
+        <TodoList todos={todos} onToggle={toggleTodoStatus} onDelete={removeTodo} />
+      )}
+
+      {/* Sign out button */}
+      <View style={styles.signout}>
+        <Button title="Sign Out" onPress={handleSignOut} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  container: { flex: 1, padding: 20, backgroundColor: "#fff" },
+  title: { fontSize: 24, fontWeight: "600", marginBottom: 16, textAlign: "center" },
+  inputRow: { flexDirection: "row", marginBottom: 16, alignItems: "center" },
+  input: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    padding: 10,
+    marginRight: 8,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: "600",
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#666",
-    marginBottom: 20,
-  },
+  error: { color: "red", marginBottom: 8, textAlign: "center" },
+  signout: { marginTop: 20 },
 });
